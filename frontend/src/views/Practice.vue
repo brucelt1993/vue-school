@@ -232,7 +232,7 @@
             </button>
           </div>
         </div>
-      </div>
+        </div>
 
         <!-- 右侧：AI讲解面板 -->
         <div v-if="aiExplanation || loadingAI" class="col-span-5">
@@ -655,12 +655,6 @@ const getAIExplanationNormal = async () => {
   } finally {
     loadingAI.value = false
   }
-}
-
-// 格式化AI讲解内容（已废弃，使用Markdown渲染）
-const formatAIExplanation = (text: string) => {
-  if (!text) return ''
-  return text.replace(/\n/g, '<br>')
 }
 
 // 完成练习
