@@ -233,6 +233,7 @@
           </div>
         </div>
         </div>
+        </div>
 
         <!-- 右侧：AI讲解面板 -->
         <div v-if="aiExplanation || loadingAI" class="col-span-5">
@@ -258,7 +259,6 @@
         </div>
       </div>
     </div>
-  </div>
 
     <!-- 结果阶段 -->
     <div v-else-if="stage === 'result'" class="container mx-auto px-4 py-8 max-w-3xl">
