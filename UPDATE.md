@@ -2,6 +2,245 @@
 
 ## 2025-10-09
 
+### 第十八次更新 - AI口算验算助手功能 ✅
+
+#### 功能概述
+
+实现了AI作业批改功能,学生可以拍照上传手写作业,系统自动识别题目和答案,并给出批改结果和错题讲解。
+
+#### 后端实现
+
+**1. 数据库模型 (backend/app/models/homework.py)**
+
+新增两个数据表:
+- `homeworks`: 作业记录表
+  - 存储作业基本信息(标题、图片路径、批改状态等)
+  - 支持4种状态: pending(待批改)、processing(批改中)、completed(已完成)、failed(失败)
+  - 统计数据: 总题数、正确数、错误数、得分
+
+- `homework_questions`: 作业题目详情表
+  - 存储每道题的详细信息
+  - 包含题目内容、学生答案、正确答案
+  - AI讲解(仅错题)
+
+**2. AI批改服务 (backend/app/services/homework_checker.py)**
+
+核心功能:
+- `recognize_homework()`: 使用GPT-4 Vision API识别作业图片
+  - 支持本地文件和URL
+  - 自动将图片编码为base64
+  - 识别题目算式和学生答案
+
+- `calculate_answer()`: 计算正确答案
+  - 支持四则运算
+  - 安全计算,防止代码注入
+
+- `explain_question()`: 为错题生成AI讲解
+  - 适合小学生理解的语言
+  - 指出错误原因和正确解法
+
+- `generate_feedback()`: 生成总体评价
+  - 根据正确率给予鼓励
+  - 提供学习建议
+
+- `check_homework()`: 完整批改流程
+  - 识别 → 计算 → 判断 → 讲解 → 评价
+
+**3. API接口 (backend/app/api/v1/homework.py)**
+
+实现5个接口:
+- `POST /api/v1/homework/upload`: 上传作业图片
+- `POST /api/v1/homework/{id}/check`: 批改作业
+- `GET /api/v1/homework/list`: 获取作业列表
+- `GET /api/v1/homework/{id}`: 获取作业详情
+- `DELETE /api/v1/homework/{id}`: 删除作业
+
+文件上传配置:
+- 存储路径: `data/uploads/homework/`
+- 支持格式: JPG、PNG、JPEG
+- 文件命名: `{user_id}_{timestamp}_{filename}`
+
+#### 前端实现
+
+**1. API封装 (frontend/src/api/homework.ts)**
+
+定义TypeScript接口和API方法:
+```typescript
+- uploadHomework(file, title): 上传作业
+- checkHomework(homeworkId): 批改作业
+- getHomeworkList(skip, limit): 获取列表
+- getHomeworkDetail(homeworkId): 获取详情
+- deleteHomework(homeworkId): 删除作业
+```
+
+**2. 作业批改页面 (frontend/src/views/HomeworkCheck.vue)**
+
+功能特性:
+- **文件上传区域**
+  - 支持点击选择和拖拽上传
+  - 实时预览图片
+  - 文件类型和大小验证(最大10MB)
+
+- **批改结果展示**
+  - 统计卡片: 总题数、正确数、错误数、得分
+  - AI老师评价(带图标美化)
+  - 题目详情列表:
+    - 绿色边框表示正确
+    - 红色边框表示错误
+    - 灰色边框表示未作答
+    - 错题显示AI讲解
+
+- **历史记录**
+  - 列表展示所有批改记录
+  - 显示状态标签(已完成/批改中等)
+  - 点击可查看详情
+
+**3. 路由配置**
+
+- 路径: `/homework-check`
+- 需要登录认证: `requiresAuth: true`
+
+**4. 首页导航**
+
+新增"AI作业批改"卡片:
+- 粉色主题(区别于其他功能)
+- 📸 图标
+- 动画延迟: 0.5s
+
+#### 技术亮点
+
+1. **OpenAI Vision API集成**
+   - 使用GPT-4o模型识别图片
+   - 结构化JSON输出
+   - 降低温度(0.1)保证识别稳定性
+
+2. **用户体验优化**
+   - 上传过程状态提示("上传中" → "AI识别中")
+   - 拖拽上传支持
+   - 图片实时预览
+   - 批改结果美观展示
+
+3. **安全性**
+   - eval计算前验证字符白名单
+   - 文件类型严格验证
+   - 用户隔离(只能查看自己的作业)
+
+#### 文件变更
+
+**新增文件:**
+- backend/app/models/homework.py
+- backend/app/schemas/homework.py
+- backend/app/services/homework_checker.py
+- backend/app/api/v1/homework.py
+- frontend/src/api/homework.ts
+- frontend/src/views/HomeworkCheck.vue
+
+**修改文件:**
+- backend/app/models/__init__.py (导入新模型)
+- backend/app/main.py (注册路由)
+- backend/init_db.py (导入新模型以创建表)
+- frontend/src/router/index.ts (添加路由)
+- frontend/src/views/Home.vue (添加导航卡片)
+
+#### 使用说明
+
+1. **初始化数据库**
+   ```bash
+   cd backend
+   uv run python init_db.py
+   ```
+
+2. **配置OpenAI**
+   - 确保 `.env` 中配置了 `OPENAI_API_KEY`
+   - 使用 `gpt-4o` 模型(支持Vision)
+
+3. **启动服务**
+   ```bash
+   # 后端
+   cd backend
+   uv run uvicorn app.main:app --reload
+
+   # 前端
+   cd frontend
+   npm run dev
+   ```
+
+4. **使用功能**
+   - 登录后访问首页
+   - 点击"AI作业批改"卡片
+   - 上传作业图片
+   - 等待批改完成(约5-10秒)
+   - 查看结果和错题讲解
+
+#### 测试建议
+
+测试场景:
+- ✅ 上传清晰的口算作业图片
+- ✅ 测试各种题型(加减乘除)
+- ✅ 测试部分未作答的情况
+- ✅ 查看历史记录
+- ✅ 查看错题讲解是否合理
+
+#### 未来优化方向
+
+1. 支持手动修正识别错误
+2. 批改详情页面(可打印)
+3. 错题自动加入错题本
+4. 支持更多题型(分数、小数等)
+5. 批量上传多张作业
+
+#### Bug修复记录
+
+**Bug #1: Vite路径别名配置缺失** ✅
+- **问题**: `Failed to resolve import "@/api/homework"`
+- **原因**: vite.config.ts中缺少`@`路径别名配置
+- **修复**: 添加了resolve.alias配置
+```typescript
+resolve: {
+  alias: {
+    '@': fileURLToPath(new URL('./src', import.meta.url))
+  }
+}
+```
+
+**Bug #2: 路由守卫异步问题** ✅
+- **问题**: 访问/homework-check时总是跳转到登录页
+- **原因**: authStore.fetchCurrentUser()是异步的,路由守卫在用户信息加载前就检查了isAuthenticated
+- **修复**: 将路由守卫改为async,在检查前等待用户信息加载
+```typescript
+router.beforeEach(async (to, _from, next) => {
+  const authStore = useAuthStore()
+  if (authStore.token && !authStore.user) {
+    await authStore.fetchCurrentUser()
+  }
+  // ...
+})
+```
+
+**Bug #3: API响应数据结构错误** ✅
+- **问题**: `POST /api/v1/homework/undefined/check` - homework_id是undefined
+- **原因**: axios响应数据在response.data中,但代码直接使用了response
+- **修复**: 修改HomeworkCheck.vue,正确提取response.data
+```typescript
+// 修改前
+const uploadResult = await uploadHomework(...)
+const result = await checkHomework(uploadResult.id)
+
+// 修改后
+const uploadResponse = await uploadHomework(...)
+const uploadResult = uploadResponse.data
+const checkResponse = await checkHomework(uploadResult.id)
+const result = checkResponse.data
+```
+
+**Bug #4: 数据库表未创建** ✅
+- **问题**: `no such table: homeworks`
+- **修复**: 运行`uv run python init_db.py`创建表
+
+---
+
+## 2025-10-09
+
 ### 第十七次更新 - AI学习报告超时问题修复 ✅
 
 #### 问题描述

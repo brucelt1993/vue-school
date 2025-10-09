@@ -122,6 +122,18 @@
             生成试卷
           </router-link>
         </div>
+
+        <div class="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6 hover:shadow-lg transition-all duration-300 transform hover:-translate-y-1 animate-slide-up" style="animation-delay: 0.5s">
+          <div class="text-4xl mb-4">📸</div>
+          <h3 class="text-xl font-semibold mb-2 text-gray-900 dark:text-white">AI作业批改</h3>
+          <p class="text-gray-600 dark:text-gray-300 mb-4">拍照上传,智能批改讲解</p>
+          <router-link
+            to="/homework-check"
+            class="inline-block bg-pink-500 text-white px-4 py-2 rounded hover:bg-pink-600 transition-colors"
+          >
+            开始批改
+          </router-link>
+        </div>
       </div>
     </div>
   </div>

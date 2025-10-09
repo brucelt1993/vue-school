@@ -52,13 +52,24 @@ const router = createRouter({
       name: 'user',
       component: () => import('../views/User.vue'),
       meta: { requiresAuth: true }
+    },
+    {
+      path: '/homework-check',
+      name: 'homework-check',
+      component: () => import('../views/HomeworkCheck.vue'),
+      meta: { requiresAuth: true }
     }
   ]
 })
 
 // 路由守卫
-router.beforeEach((to, _from, next) => {
+router.beforeEach(async (to, _from, next) => {
   const authStore = useAuthStore()
+
+  // 如果有token但没有用户信息,等待获取用户信息
+  if (authStore.token && !authStore.user) {
+    await authStore.fetchCurrentUser()
+  }
 
   // 需要认证的页面
   if (to.meta.requiresAuth && !authStore.isAuthenticated) {

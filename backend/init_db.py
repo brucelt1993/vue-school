@@ -10,7 +10,7 @@ backend_dir = Path(__file__).parent
 sys.path.insert(0, str(backend_dir))
 
 from app.core.database import engine, Base
-from app.models import User, Practice, Answer, WrongQuestion
+from app.models import User, Practice, Answer, WrongQuestion, Exam, LearningReport, Homework, HomeworkQuestion
 
 def init_database():
     """初始化数据库，创建所有表"""
