@@ -20,6 +20,8 @@ __pycache__/
 dist/
 build/
 *.egg-info/
+backend/output/
+backend/outputs/
 
 # Logs
 *.log
