@@ -22,7 +22,6 @@ class Exam(Base):
 
     # 关联用户
     user_id = Column(Integer, ForeignKey("users.id"), nullable=True)
-    user = relationship("User", back_populates="exams")
 
     # 时间戳
     created_at = Column(DateTime(timezone=True), server_default=func.now())

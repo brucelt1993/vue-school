@@ -58,3 +58,44 @@ export const updateWrongQuestion = (id: number, is_mastered: number) => {
 export const deleteWrongQuestion = (id: number) => {
   return request.delete(`/wrong-questions/${id}`)
 }
+
+/**
+ * 练习推荐配置
+ */
+export interface PracticeConfig {
+  question_type: string
+  difficulty: string
+  count: number
+}
+
+/**
+ * 推荐项
+ */
+export interface Recommendation {
+  weakness_type: string
+  description: string
+  practice_config: PracticeConfig
+  reason: string
+}
+
+/**
+ * 推荐结果
+ */
+export interface RecommendationResult {
+  success: boolean
+  recommendations: Recommendation[]
+  summary: string
+  error?: string
+}
+
+/**
+ * 获取AI智能推荐
+ */
+export const getPracticeRecommendations = (grade: string = 'grade1', limit: number = 10) => {
+  return request.post('/wrong-questions/recommend', null, {
+    params: {
+      grade,
+      limit
+    }
+  })
+}

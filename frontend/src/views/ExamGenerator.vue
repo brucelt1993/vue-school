@@ -298,9 +298,21 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted, watch } from 'vue'
+import { ref, onMounted } from 'vue'
 import { generateExam, getExamList, getExamTemplates, downloadExamPdf, deleteExam, previewExam } from '../api/exam'
 import { useToast } from '../composables/useToast'
+
+// 定义类型
+interface Question {
+  index: number
+  content: string
+  section_title: string
+}
+
+interface Section {
+  title: string
+  questions: Question[]
+}
 
 const { showToast } = useToast()
 const loading = ref(false)
@@ -494,16 +506,16 @@ const getLayoutName = (layout: string) => {
 }
 
 // 按题型分组题目
-const getSections = (questions: any[]) => {
-  const sections: any = {}
-  questions.forEach((q: any) => {
+const getSections = (questions: Question[]): Section[] => {
+  const sections: Record<string, Section> = {}
+  questions.forEach((q: Question) => {
     if (!sections[q.section_title]) {
       sections[q.section_title] = {
         title: q.section_title,
         questions: []
       }
     }
-    sections[q.section_title].questions.push(q)
+    sections[q.section_title]?.questions.push(q)
   })
   return Object.values(sections)
 }

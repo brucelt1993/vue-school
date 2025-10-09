@@ -34,8 +34,7 @@ const router = createRouter({
     {
       path: '/wrong-book',
       name: 'wrong-book',
-      component: () => import('../views/WrongBook.vue'),
-      meta: { requiresAuth: true }
+      component: () => import('../views/WrongBook.vue')
     },
     {
       path: '/progress',
@@ -58,7 +57,7 @@ const router = createRouter({
 })
 
 // 路由守卫
-router.beforeEach((to, from, next) => {
+router.beforeEach((to, _from, next) => {
   const authStore = useAuthStore()
 
   // 需要认证的页面

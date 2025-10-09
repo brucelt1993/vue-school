@@ -28,6 +28,3 @@ class User(Base):
     is_active = Column(Boolean, default=True, nullable=False, comment="是否激活")
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False, comment="创建时间")
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False, comment="更新时间")
-
-    # 关系
-    exams = relationship("Exam", back_populates="user", cascade="all, delete-orphan")

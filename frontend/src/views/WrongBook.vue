@@ -24,31 +24,109 @@
         </div>
       </div>
 
-      <!-- 筛选栏 -->
+      <!-- 筛选栏和AI推荐 -->
       <div class="bg-white rounded-lg shadow-md p-4 mb-6">
-        <div class="flex items-center gap-4">
-          <span class="text-gray-700 font-medium">筛选:</span>
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-4">
+            <span class="text-gray-700 font-medium">筛选:</span>
+            <button
+              @click="filterStatus = undefined"
+              :class="filterStatus === undefined ? 'bg-blue-500 text-white' : 'bg-gray-200 text-gray-700'"
+              class="px-4 py-2 rounded-lg transition-colors"
+            >
+              全部 ({{ stats.total }})
+            </button>
+            <button
+              @click="filterStatus = 0"
+              :class="filterStatus === 0 ? 'bg-red-500 text-white' : 'bg-gray-200 text-gray-700'"
+              class="px-4 py-2 rounded-lg transition-colors"
+            >
+              未掌握 ({{ stats.not_mastered }})
+            </button>
+            <button
+              @click="filterStatus = 1"
+              :class="filterStatus === 1 ? 'bg-green-500 text-white' : 'bg-gray-200 text-gray-700'"
+              class="px-4 py-2 rounded-lg transition-colors"
+            >
+              已掌握 ({{ stats.mastered }})
+            </button>
+          </div>
+
+          <!-- AI智能推荐按钮 -->
           <button
-            @click="filterStatus = undefined"
-            :class="filterStatus === undefined ? 'bg-blue-500 text-white' : 'bg-gray-200 text-gray-700'"
-            class="px-4 py-2 rounded-lg transition-colors"
+            v-if="stats.not_mastered > 0"
+            @click="getRecommendations"
+            :disabled="loadingRecommendations"
+            class="px-6 py-2 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-lg hover:from-purple-600 hover:to-pink-600 transition-all shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
           >
-            全部 ({{ stats.total }})
+            <span v-if="loadingRecommendations">🤖 分析中...</span>
+            <span v-else>✨ AI智能推荐</span>
           </button>
+        </div>
+      </div>
+
+      <!-- AI推荐结果 -->
+      <div v-if="showRecommendations && recommendations.length > 0" class="bg-gradient-to-r from-purple-50 to-pink-50 rounded-lg shadow-md p-6 mb-6 border-2 border-purple-200">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-2xl font-bold text-gray-900 flex items-center gap-2">
+            🎯 AI智能推荐
+          </h2>
           <button
-            @click="filterStatus = 0"
-            :class="filterStatus === 0 ? 'bg-red-500 text-white' : 'bg-gray-200 text-gray-700'"
-            class="px-4 py-2 rounded-lg transition-colors"
+            @click="showRecommendations = false"
+            class="text-gray-500 hover:text-gray-700 text-2xl"
           >
-            未掌握 ({{ stats.not_mastered }})
+            ×
           </button>
-          <button
-            @click="filterStatus = 1"
-            :class="filterStatus === 1 ? 'bg-green-500 text-white' : 'bg-gray-200 text-gray-700'"
-            class="px-4 py-2 rounded-lg transition-colors"
+        </div>
+
+        <div class="space-y-4">
+          <div
+            v-for="(rec, index) in recommendations"
+            :key="index"
+            class="bg-white rounded-lg p-5 shadow-sm hover:shadow-md transition-shadow"
           >
-            已掌握 ({{ stats.mastered }})
-          </button>
+            <div class="flex items-start gap-4">
+              <div class="flex-shrink-0 w-10 h-10 bg-purple-500 text-white rounded-full flex items-center justify-center font-bold text-lg">
+                {{ index + 1 }}
+              </div>
+              <div class="flex-1">
+                <h3 class="text-lg font-bold text-gray-900 mb-2">
+                  {{ rec.weakness_type }}
+                </h3>
+                <p class="text-gray-700 mb-3">
+                  {{ rec.description }}
+                </p>
+                <div class="bg-purple-50 rounded-lg p-4 mb-3">
+                  <div class="text-sm text-gray-600 mb-2">
+                    <strong>推荐理由:</strong> {{ rec.reason }}
+                  </div>
+                  <div class="flex items-center gap-4 text-sm">
+                    <span class="text-gray-600">
+                      <strong>题型:</strong> {{ getQuestionTypeName(rec.practice_config.question_type) }}
+                    </span>
+                    <span class="text-gray-600">
+                      <strong>难度:</strong> {{ getDifficultyName(rec.practice_config.difficulty) }}
+                    </span>
+                    <span class="text-gray-600">
+                      <strong>数量:</strong> {{ rec.practice_config.count }} 题
+                    </span>
+                  </div>
+                </div>
+                <button
+                  @click="startPractice(rec.practice_config)"
+                  class="px-4 py-2 bg-purple-500 text-white rounded-lg hover:bg-purple-600 transition-colors text-sm font-medium"
+                >
+                  开始练习 →
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 总体建议 -->
+        <div v-if="recommendationSummary" class="mt-6 p-4 bg-white rounded-lg border-l-4 border-purple-500">
+          <h3 class="font-bold text-gray-900 mb-2">💡 学习建议</h3>
+          <p class="text-gray-700 text-sm leading-relaxed">{{ recommendationSummary }}</p>
         </div>
       </div>
 
@@ -164,7 +242,11 @@
 
 <script setup lang="ts">
 import { ref, onMounted, watch, computed } from 'vue'
-import { getWrongQuestionList, getWrongQuestionStats, updateWrongQuestion, deleteWrongQuestion, type WrongQuestion, type WrongQuestionStats } from '../api/wrongQuestion'
+import { useRouter } from 'vue-router'
+import { getWrongQuestionList, getWrongQuestionStats, updateWrongQuestion, deleteWrongQuestion, getPracticeRecommendations, type WrongQuestion, type WrongQuestionStats, type Recommendation, type PracticeConfig } from '../api/wrongQuestion'
+
+// 路由
+const router = useRouter()
 
 // 数据
 const loading = ref(false)
@@ -184,6 +266,12 @@ const pageSize = ref(10)
 const total = ref(0)
 
 const totalPages = computed(() => Math.ceil(total.value / pageSize.value))
+
+// AI推荐相关
+const loadingRecommendations = ref(false)
+const showRecommendations = ref(false)
+const recommendations = ref<Recommendation[]>([])
+const recommendationSummary = ref('')
 
 // 加载错题列表
 const loadWrongQuestions = async () => {
@@ -289,6 +377,66 @@ watch(filterStatus, () => {
 watch(currentPage, () => {
   loadWrongQuestions()
 })
+
+// 获取AI推荐
+const getRecommendations = async () => {
+  loadingRecommendations.value = true
+  try {
+    const res = await getPracticeRecommendations('grade1', 10)
+    if (res.data.code === 200) {
+      const data = res.data.data
+      recommendations.value = data.recommendations || []
+      recommendationSummary.value = data.summary || ''
+      showRecommendations.value = true
+
+      if (recommendations.value.length === 0) {
+        alert('暂无推荐，请继续练习积累更多错题数据')
+      }
+    }
+  } catch (error) {
+    console.error('获取推荐失败:', error)
+    alert('获取推荐失败，请稍后重试')
+  } finally {
+    loadingRecommendations.value = false
+  }
+}
+
+// 开始推荐的练习
+const startPractice = (config: PracticeConfig) => {
+  // 跳转到练习页面，并传递配置参数
+  router.push({
+    path: '/practice',
+    query: {
+      grade: 'grade1',
+      type: config.question_type,
+      difficulty: config.difficulty,
+      count: config.count.toString()
+    }
+  })
+}
+
+// 题型名称映射
+const getQuestionTypeName = (type: string): string => {
+  const typeMap: Record<string, string> = {
+    'addition': '加法',
+    'subtraction': '减法',
+    'multiplication': '乘法',
+    'division': '除法',
+    'mixed': '混合运算'
+  }
+  return typeMap[type] || type
+}
+
+// 难度名称映射
+const getDifficultyName = (difficulty: string): string => {
+  const difficultyMap: Record<string, string> = {
+    'within10': '10以内',
+    'within20': '20以内',
+    'within100': '100以内',
+    'within1000': '1000以内'
+  }
+  return difficultyMap[difficulty] || difficulty
+}
 
 // 初始化
 onMounted(() => {

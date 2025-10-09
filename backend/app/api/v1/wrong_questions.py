@@ -8,6 +8,7 @@ from app.core.database import get_db
 from app.schemas.question import ApiResponse
 from app.schemas.wrong_question import WrongQuestionUpdate
 from app.models.practice import WrongQuestion
+from app.services.ai_tutor import ai_tutor
 
 router = APIRouter()
 
@@ -209,3 +210,67 @@ async def delete_wrong_question(
     except Exception as e:
         db.rollback()
         raise HTTPException(status_code=500, detail=f"删除错题失败: {str(e)}")
+
+@router.post("/recommend", response_model=dict)
+async def get_practice_recommendations(
+    grade: str = "grade1",
+    limit: int = 10,
+    db: Session = Depends(get_db)
+):
+    """
+    基于错题分析，获取AI智能推荐的练习
+
+    Args:
+        grade: 年级
+        limit: 分析的错题数量上限
+        db: 数据库会话
+
+    Returns:
+        AI推荐的练习配置
+    """
+    try:
+        # 获取未掌握的错题（按错误次数排序）
+        wrong_questions = db.query(WrongQuestion).filter(
+            WrongQuestion.is_mastered == 0
+        ).order_by(
+            WrongQuestion.wrong_count.desc(),
+            WrongQuestion.updated_at.desc()
+        ).limit(limit).all()
+
+        if not wrong_questions:
+            return ApiResponse(
+                code=200,
+                message="暂无错题，无需推荐",
+                data={
+                    "success": True,
+                    "recommendations": [],
+                    "summary": "你还没有错题记录，继续保持！"
+                }
+            ).model_dump()
+
+        # 转换为AI服务需要的格式
+        wrong_questions_data = []
+        for wq in wrong_questions:
+            wrong_questions_data.append({
+                "question_content": wq.question_content,
+                "correct_answer": wq.correct_answer,
+                "wrong_answer": wq.wrong_answer,
+                "wrong_count": wq.wrong_count
+            })
+
+        # 调用AI服务获取推荐
+        result = ai_tutor.recommend_practice(wrong_questions_data, grade)
+
+        if not result["success"]:
+            raise HTTPException(status_code=500, detail=result["error"])
+
+        return ApiResponse(
+            code=200,
+            message="推荐成功",
+            data=result
+        ).model_dump()
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"获取推荐失败: {str(e)}")

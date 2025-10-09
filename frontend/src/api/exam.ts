@@ -69,7 +69,8 @@ export const getExamDetail = (examId: number) => {
  * 下载试卷PDF
  */
 export const downloadExamPdf = (examId: number) => {
-  return `${import.meta.env.VITE_API_BASE_URL}/exams/${examId}/download`
+  const baseURL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api/v1'
+  return `${baseURL}/exams/${examId}/download`
 }
 
 /**

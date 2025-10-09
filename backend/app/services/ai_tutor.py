@@ -180,6 +180,176 @@ class AITutor:
 
 请帮我分析错误原因，并讲解正确做法。"""
 
+    def recommend_practice(self, wrong_questions: list, grade: str = "grade1"):
+        """
+        基于错题分析，推荐针对性练习
+
+        Args:
+            wrong_questions: 错题列表，每项包含 {question_content, wrong_count, correct_answer, wrong_answer}
+            grade: 年级
+
+        Returns:
+            {
+                "success": bool,
+                "recommendations": [
+                    {
+                        "weakness_type": str,  # 薄弱点类型
+                        "description": str,     # 问题描述
+                        "practice_config": {    # 推荐的练习配置
+                            "question_type": str,
+                            "difficulty": str,
+                            "count": int
+                        },
+                        "reason": str          # 推荐理由
+                    }
+                ],
+                "error": str
+            }
+        """
+        if not self.client:
+            return {
+                "success": False,
+                "recommendations": [],
+                "error": "AI服务未配置或初始化失败"
+            }
+
+        try:
+            # 构建错题分析提示词
+            system_prompt = self._build_recommendation_system_prompt(grade)
+            user_prompt = self._build_recommendation_user_prompt(wrong_questions)
+
+            logger.info(f"AI智能推荐请求 - 错题数量: {len(wrong_questions)}, 年级: {grade}")
+
+            # 调用OpenAI API
+            response = self.client.chat.completions.create(
+                model=settings.OPENAI_MODEL,
+                messages=[
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": user_prompt}
+                ],
+                temperature=0.7,
+                max_tokens=1000
+            )
+
+            recommendation_text = response.choices[0].message.content.strip()
+            logger.info(f"AI推荐成功 - 长度: {len(recommendation_text)} 字符")
+
+            # 解析AI返回的推荐内容
+            recommendations = self._parse_recommendations(recommendation_text)
+
+            return {
+                "success": True,
+                "recommendations": recommendations,
+                "summary": recommendation_text,
+                "error": ""
+            }
+
+        except Exception as e:
+            logger.error(f"AI智能推荐失败: {e}")
+            return {
+                "success": False,
+                "recommendations": [],
+                "error": f"推荐失败: {str(e)}"
+            }
+
+    def _build_recommendation_system_prompt(self, grade: str) -> str:
+        """构建推荐系统提示词"""
+        grade_map = {
+            "kindergarten": "幼儿园",
+            "grade1": "一年级",
+            "grade2": "二年级",
+            "grade3": "三年级",
+            "grade4": "四年级",
+            "grade5": "五年级",
+            "grade6": "六年级",
+        }
+        grade_name = grade_map.get(grade, "小学生")
+
+        return f"""你是一位经验丰富的数学教师，擅长分析学生的错题并给出针对性的练习建议。
+
+你的任务：
+1. 分析学生的错题，识别薄弱点（如：加法进位、减法退位、乘法口诀、除法理解等）
+2. 为每个薄弱点推荐针对性的练习
+3. 给出具体的练习配置建议
+
+学生年级：{grade_name}
+
+请按以下JSON格式返回推荐结果（必须是有效的JSON）：
+{{
+  "weaknesses": [
+    {{
+      "type": "薄弱点类型（如：加法进位）",
+      "description": "问题描述（简短，50字内）",
+      "question_type": "addition/subtraction/multiplication/division/mixed",
+      "difficulty": "within10/within20/within100/within1000",
+      "count": 10,
+      "reason": "推荐理由（简短，50字内）"
+    }}
+  ],
+  "overall_suggestion": "总体学习建议（100字内）"
+}}
+
+要求：
+- 最多推荐3个薄弱点
+- 推荐的练习要循序渐进，从简单到复杂
+- 语言要简洁、专业
+- 必须返回有效的JSON格式"""
+
+    def _build_recommendation_user_prompt(self, wrong_questions: list) -> str:
+        """构建推荐用户提示词"""
+        # 统计错题信息
+        question_summary = []
+        for wq in wrong_questions[:10]:  # 最多分析前10道错题
+            question_summary.append(
+                f"题目: {wq['question_content']}, "
+                f"正确答案: {wq['correct_answer']}, "
+                f"学生答案: {wq['wrong_answer']}, "
+                f"错误次数: {wq['wrong_count']}"
+            )
+
+        summary_text = "\n".join(question_summary)
+
+        return f"""学生最近的错题记录：
+
+{summary_text}
+
+请分析这些错题，识别学生的薄弱点，并推荐针对性的练习。"""
+
+    def _parse_recommendations(self, recommendation_text: str) -> list:
+        """解析AI返回的推荐内容"""
+        import json
+        import re
+
+        try:
+            # 尝试提取JSON部分
+            json_match = re.search(r'\{[\s\S]*\}', recommendation_text)
+            if json_match:
+                json_str = json_match.group(0)
+                data = json.loads(json_str)
+
+                recommendations = []
+                for weakness in data.get("weaknesses", []):
+                    recommendations.append({
+                        "weakness_type": weakness.get("type", ""),
+                        "description": weakness.get("description", ""),
+                        "practice_config": {
+                            "question_type": weakness.get("question_type", "addition"),
+                            "difficulty": weakness.get("difficulty", "within20"),
+                            "count": weakness.get("count", 10)
+                        },
+                        "reason": weakness.get("reason", "")
+                    })
+
+                return recommendations
+            else:
+                # 如果无法解析JSON，返回空列表
+                logger.warning("无法从AI响应中提取JSON格式的推荐")
+                return []
+
+        except Exception as e:
+            logger.error(f"解析推荐内容失败: {e}")
+            return []
+
 
 # 创建单例
 ai_tutor = AITutor()

@@ -342,7 +342,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { generateQuestions, exportPDF, getGradePractices, type QuestionConfig, type Question } from '../api/question'
 
 // 专项练习选项

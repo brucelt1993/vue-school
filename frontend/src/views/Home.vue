@@ -62,7 +62,7 @@
         </p>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 max-w-6xl mx-auto">
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto">
         <div class="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6 hover:shadow-lg transition-all duration-300 transform hover:-translate-y-1 animate-slide-up">
           <div class="text-4xl mb-4">📝</div>
           <h3 class="text-xl font-semibold mb-2 text-gray-900 dark:text-white">题目生成</h3>
@@ -88,6 +88,18 @@
         </div>
 
         <div class="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6 hover:shadow-lg transition-all duration-300 transform hover:-translate-y-1 animate-slide-up" style="animation-delay: 0.2s">
+          <div class="text-4xl mb-4">📚</div>
+          <h3 class="text-xl font-semibold mb-2 text-gray-900 dark:text-white">错题本</h3>
+          <p class="text-gray-600 dark:text-gray-300 mb-4">回顾错题，巩固知识</p>
+          <router-link
+            to="/wrong-book"
+            class="inline-block bg-red-500 text-white px-4 py-2 rounded hover:bg-red-600 transition-colors"
+          >
+            查看错题
+          </router-link>
+        </div>
+
+        <div class="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6 hover:shadow-lg transition-all duration-300 transform hover:-translate-y-1 animate-slide-up" style="animation-delay: 0.3s">
           <div class="text-4xl mb-4">📊</div>
           <h3 class="text-xl font-semibold mb-2 text-gray-900 dark:text-white">学习进度</h3>
           <p class="text-gray-600 dark:text-gray-300 mb-4">查看学习数据和进步趋势</p>
@@ -99,7 +111,7 @@
           </router-link>
         </div>
 
-        <div class="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6 hover:shadow-lg transition-all duration-300 transform hover:-translate-y-1 animate-slide-up" style="animation-delay: 0.3s">
+        <div class="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6 hover:shadow-lg transition-all duration-300 transform hover:-translate-y-1 animate-slide-up" style="animation-delay: 0.4s">
           <div class="text-4xl mb-4">📄</div>
           <h3 class="text-xl font-semibold mb-2 text-gray-900 dark:text-white">试卷生成</h3>
           <p class="text-gray-600 dark:text-gray-300 mb-4">生成A4格式的数学试卷</p>

@@ -27,6 +27,13 @@ export interface User {
   updated_at: string
 }
 
+// 后端统一响应格式
+export interface ApiResponse<T = any> {
+  code: number
+  message: string
+  data: T
+}
+
 export interface AuthResponse {
   access_token: string
   token_type: string
@@ -37,21 +44,21 @@ export interface AuthResponse {
  * 用户注册
  */
 export const register = (data: RegisterData) => {
-  return request.post<{ user: User }>('/auth/register', data)
+  return request.post<ApiResponse<{ user: User }>>('/auth/register', data)
 }
 
 /**
  * 用户登录
  */
 export const login = (data: LoginData) => {
-  return request.post<AuthResponse>('/auth/login', data)
+  return request.post<ApiResponse<AuthResponse>>('/auth/login', data)
 }
 
 /**
  * 获取当前用户信息
  */
 export const getCurrentUser = () => {
-  return request.get<{ user: User }>('/auth/me')
+  return request.get<ApiResponse<{ user: User }>>('/auth/me')
 }
 
 /**
