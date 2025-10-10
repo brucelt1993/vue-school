@@ -1,12 +1,8 @@
 <template>
   <div class="container mx-auto px-4 py-8 max-w-6xl">
     <!-- 加载状态 -->
-    <div v-if="isLoading" class="text-center py-12">
-      <svg class="animate-spin h-12 w-12 mx-auto text-blue-500" fill="none" viewBox="0 0 24 24">
-        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-      </svg>
-      <p class="mt-4 text-gray-600">加载中...</p>
+    <div v-if="isLoading">
+      <SkeletonLoader type="detail" />
     </div>
 
     <!-- 试卷内容 -->
@@ -17,11 +13,9 @@
           <div class="flex items-center gap-3 mb-2">
             <button
               @click="$router.push('/teacher')"
-              class="text-gray-500 hover:text-gray-700 transition"
+              class="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 transition"
             >
-              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-              </svg>
+              <ArrowLeft :size="24" />
             </button>
             <h1 class="text-3xl font-bold text-gray-800">{{ paper.title }}</h1>
             <span
@@ -41,16 +35,18 @@
           <button
             v-if="paper.status === 'draft'"
             @click="publishPaper"
-            class="px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition"
+            class="px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition inline-flex items-center gap-2"
           >
-            发布试卷
+            <Send :size="18" />
+            <span>发布试卷</span>
           </button>
           <button
             @click="exportPdf"
             :disabled="isExporting"
-            class="px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition disabled:opacity-50"
+            class="px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition disabled:opacity-50 inline-flex items-center gap-2"
           >
-            {{ isExporting ? '导出中...' : '导出PDF' }}
+            <Download :size="18" />
+            <span>{{ isExporting ? '导出中...' : '导出PDF' }}</span>
           </button>
         </div>
       </div>
@@ -148,33 +144,37 @@
       </div>
 
       <!-- 底部操作栏 -->
-      <div class="flex justify-between items-center bg-white rounded-xl shadow-sm p-6">
+      <div class="flex justify-between items-center bg-white dark:bg-gray-800 rounded-xl shadow-sm p-6">
         <button
           @click="$router.push('/teacher')"
-          class="px-6 py-2 text-gray-700 hover:bg-gray-100 rounded-lg transition"
+          class="px-6 py-2 text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition inline-flex items-center gap-2"
         >
-          返回列表
+          <ArrowLeft :size="18" />
+          <span>返回列表</span>
         </button>
         <div class="flex gap-3">
           <button
             v-if="paper.status === 'draft'"
             @click="publishPaper"
-            class="px-6 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition"
+            class="px-6 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition inline-flex items-center gap-2"
           >
-            发布试卷
+            <Send :size="18" />
+            <span>发布试卷</span>
           </button>
           <button
             @click="exportPdf"
             :disabled="isExporting"
-            class="px-6 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition disabled:opacity-50"
+            class="px-6 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition disabled:opacity-50 inline-flex items-center gap-2"
           >
-            {{ isExporting ? '导出中...' : '导出PDF' }}
+            <Download :size="18" />
+            <span>{{ isExporting ? '导出中...' : '导出PDF' }}</span>
           </button>
           <button
             @click="deletePaperConfirm"
-            class="px-6 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition"
+            class="px-6 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition inline-flex items-center gap-2"
           >
-            删除试卷
+            <Trash2 :size="18" />
+            <span>删除试卷</span>
           </button>
         </div>
       </div>
@@ -201,6 +201,8 @@ import { ref, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { getPaperDetail, updatePaperStatus, deletePaper, exportPaperPdf, type TeacherPaperDetail } from '@/api/teacher'
 import { useToast } from '@/composables/useToast'
+import { ArrowLeft, Send, Download, Trash2 } from 'lucide-vue-next'
+import SkeletonLoader from '@/components/SkeletonLoader.vue'
 
 const router = useRouter()
 const route = useRoute()

@@ -53,23 +53,16 @@
         </div>
       </div>
 
-      <!-- 学习趋势图表 -->
-      <div class="bg-white rounded-lg shadow-md p-6 mb-8">
-        <h2 class="text-xl font-bold text-gray-900 mb-4">学习趋势 (最近7天)</h2>
-        <div class="h-64 flex items-end justify-between gap-2">
-          <div
-            v-for="item in trendData"
-            :key="item.date"
-            class="flex-1 flex flex-col items-center"
-          >
-            <div class="w-full bg-blue-100 rounded-t relative group cursor-pointer hover:bg-blue-200 transition-colors"
-                 :style="{ height: getBarHeight(item.practice_count) + 'px' }">
-              <div class="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-gray-800 text-white text-xs rounded px-2 py-1 opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
-                {{ item.practice_count }}次 / {{ item.accuracy }}%
-              </div>
-            </div>
-            <div class="text-xs text-gray-600 mt-2">{{ formatDate(item.date) }}</div>
-          </div>
+      <!-- 图表区域 -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+        <!-- 学习趋势图表 -->
+        <div class="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6">
+          <TrendChart :data="trendData" height="320px" type="mixed" />
+        </div>
+
+        <!-- 准确率分布饼图 -->
+        <div class="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6">
+          <AccuracyPieChart :data="accuracyDistribution" height="320px" />
         </div>
       </div>
 
@@ -172,10 +165,12 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 import { getProgressOverview, getProgressTrend, getRecentPractices } from '../api/progress'
 import { generateLearningReport, getLearningReports } from '../api/learningReport'
 import { marked } from 'marked'
+import TrendChart from '../components/charts/TrendChart.vue'
+import AccuracyPieChart from '../components/charts/AccuracyPieChart.vue'
 
 // 数据
 const overview = ref({
@@ -193,6 +188,31 @@ const reports = ref<any[]>([])
 const isGenerating = ref(false)
 const showReportModal = ref(false)
 const currentReport = ref<any>(null)
+
+// 计算准确率分布
+const accuracyDistribution = computed(() => {
+  const distribution = {
+    excellent: 0,  // >=90%
+    good: 0,       // 70-89%
+    pass: 0,       // 60-69%
+    fail: 0        // <60%
+  }
+
+  recentPractices.value.forEach(practice => {
+    const accuracy = practice.accuracy
+    if (accuracy >= 90) {
+      distribution.excellent++
+    } else if (accuracy >= 70) {
+      distribution.good++
+    } else if (accuracy >= 60) {
+      distribution.pass++
+    } else {
+      distribution.fail++
+    }
+  })
+
+  return distribution
+})
 
 // 加载概览数据
 const loadOverview = async () => {
@@ -228,12 +248,6 @@ const loadRecent = async () => {
   } catch (error) {
     console.error('加载最近练习失败:', error)
   }
-}
-
-// 计算柱状图高度
-const getBarHeight = (count: number) => {
-  const maxCount = Math.max(...trendData.value.map(item => item.practice_count), 1)
-  return Math.max((count / maxCount) * 200, 10)
 }
 
 // 格式化日期

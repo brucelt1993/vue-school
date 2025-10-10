@@ -101,53 +101,58 @@
         </div>
 
         <!-- 难度分布 -->
-        <div class="mb-6 p-4 bg-gray-50 rounded-lg">
-          <label class="block text-sm font-medium text-gray-700 mb-3">难度分布（总和=100%）</label>
+        <div class="mb-6 p-4 bg-gray-50 dark:bg-gray-700 rounded-lg border-2 transition-colors" :class="distributionTotal !== 100 ? 'border-red-300' : 'border-transparent'">
+          <label class="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-3">难度分布（总和=100%）</label>
           <div class="grid grid-cols-3 gap-4">
             <div>
-              <label class="block text-xs text-gray-600 mb-1">简单题</label>
+              <label class="block text-xs text-gray-600 dark:text-gray-300 mb-1">简单题</label>
               <div class="flex items-center gap-2">
                 <input
                   v-model.number="form.difficulty_distribution.easy"
                   type="number"
                   min="0"
                   max="100"
-                  class="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                  class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-600 dark:text-white rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
                 />
-                <span class="text-gray-600">%</span>
+                <span class="text-gray-600 dark:text-gray-300">%</span>
               </div>
             </div>
             <div>
-              <label class="block text-xs text-gray-600 mb-1">中等题</label>
+              <label class="block text-xs text-gray-600 dark:text-gray-300 mb-1">中等题</label>
               <div class="flex items-center gap-2">
                 <input
                   v-model.number="form.difficulty_distribution.medium"
                   type="number"
                   min="0"
                   max="100"
-                  class="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                  class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-600 dark:text-white rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-transparent"
                 />
-                <span class="text-gray-600">%</span>
+                <span class="text-gray-600 dark:text-gray-300">%</span>
               </div>
             </div>
             <div>
-              <label class="block text-xs text-gray-600 mb-1">困难题</label>
+              <label class="block text-xs text-gray-600 dark:text-gray-300 mb-1">困难题</label>
               <div class="flex items-center gap-2">
                 <input
                   v-model.number="form.difficulty_distribution.hard"
                   type="number"
                   min="0"
                   max="100"
-                  class="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                  class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-600 dark:text-white rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent"
                 />
-                <span class="text-gray-600">%</span>
+                <span class="text-gray-600 dark:text-gray-300">%</span>
               </div>
             </div>
           </div>
-          <p class="mt-2 text-xs text-gray-500">
-            当前总和: {{ distributionTotal }}%
-            <span v-if="distributionTotal !== 100" class="text-red-500">（需要等于100%）</span>
-          </p>
+          <div class="mt-3 p-3 rounded-lg transition-colors" :class="distributionTotal === 100 ? 'bg-green-50 border border-green-200 dark:bg-green-900 dark:border-green-700' : 'bg-red-50 border border-red-200 dark:bg-red-900 dark:border-red-700'">
+            <p class="text-sm flex items-center gap-2" :class="distributionTotal === 100 ? 'text-green-700 dark:text-green-300' : 'text-red-700 dark:text-red-300'">
+              <span v-if="distributionTotal === 100">✓</span>
+              <span v-else>⚠️</span>
+              <span class="font-medium">当前总和: {{ distributionTotal }}%</span>
+              <span v-if="distributionTotal !== 100">（需要等于100%）</span>
+              <span v-else>（完美！）</span>
+            </p>
+          </div>
         </div>
 
         <!-- 提交按钮 -->

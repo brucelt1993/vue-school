@@ -86,6 +86,22 @@
             >
           </div>
 
+          <!-- 角色选择 -->
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">
+              角色 <span class="text-red-500">*</span>
+            </label>
+            <select
+              v-model="form.role"
+              required
+              class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent transition bg-white"
+            >
+              <option value="student">学生 - 在线练习和学习</option>
+              <option value="parent">家长 - 查看孩子学习进度</option>
+              <option value="teacher">教师 - AI智能出题和批改</option>
+            </select>
+          </div>
+
           <!-- 错误提示 -->
           <div v-if="errorMessage" class="bg-red-50 border border-red-200 rounded-lg p-3 text-red-700 text-sm">
             {{ errorMessage }}
@@ -139,7 +155,8 @@ const form = ref({
   username: '',
   email: '',
   password: '',
-  nickname: ''
+  nickname: '',
+  role: 'student'
 })
 
 const confirmPassword = ref('')

@@ -7,7 +7,8 @@ const router = createRouter({
     {
       path: '/',
       name: 'home',
-      component: () => import('../views/Home.vue')
+      component: () => import('../views/Home.vue'),
+      meta: { requiresAuth: true }
     },
     {
       path: '/login',
@@ -24,17 +25,20 @@ const router = createRouter({
     {
       path: '/generator',
       name: 'generator',
-      component: () => import('../views/Generator.vue')
+      component: () => import('../views/Generator.vue'),
+      meta: { requiresAuth: true }
     },
     {
       path: '/practice',
       name: 'practice',
-      component: () => import('../views/Practice.vue')
+      component: () => import('../views/Practice.vue'),
+      meta: { requiresAuth: true }
     },
     {
       path: '/wrong-book',
       name: 'wrong-book',
-      component: () => import('../views/WrongBook.vue')
+      component: () => import('../views/WrongBook.vue'),
+      meta: { requiresAuth: true }
     },
     {
       path: '/progress',
@@ -45,7 +49,8 @@ const router = createRouter({
     {
       path: '/exam-generator',
       name: 'exam-generator',
-      component: () => import('../views/ExamGenerator.vue')
+      component: () => import('../views/ExamGenerator.vue'),
+      meta: { requiresAuth: true }
     },
     {
       path: '/user',

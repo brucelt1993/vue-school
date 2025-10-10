@@ -1,24 +1,22 @@
 <template>
-  <div class="container mx-auto px-4 py-8">
+  <div class="container mx-auto px-4 sm:px-6 py-6 sm:py-8">
     <!-- 页头 -->
-    <div class="flex items-center justify-between mb-8">
+    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6 sm:mb-8">
       <div>
-        <h1 class="text-3xl font-bold text-gray-800">🎓 教师工作台</h1>
-        <p class="text-gray-600 mt-2">AI智能出题，轻松创建试卷</p>
+        <h1 class="text-2xl sm:text-3xl font-bold text-gray-800 dark:text-gray-100">🎓 教师工作台</h1>
+        <p class="text-sm sm:text-base text-gray-600 dark:text-gray-400 mt-1 sm:mt-2">AI智能出题，轻松创建试卷</p>
       </div>
       <button
         @click="goToGenerate"
-        class="px-6 py-3 bg-gradient-to-r from-blue-500 to-purple-500 text-white font-semibold rounded-lg hover:from-blue-600 hover:to-purple-600 transition flex items-center gap-2"
+        class="w-full sm:w-auto px-4 sm:px-6 py-2.5 sm:py-3 bg-gradient-to-r from-blue-500 to-purple-500 text-white font-semibold rounded-lg hover:from-blue-600 hover:to-purple-600 transition flex items-center justify-center gap-2"
       >
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-        </svg>
+        <Plus :size="20" />
         <span>AI生成试卷</span>
       </button>
     </div>
 
     <!-- 统计卡片 -->
-    <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-6 sm:mb-8">
       <div class="bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl p-6 text-white">
         <div class="flex items-center justify-between">
           <div>
@@ -26,9 +24,7 @@
             <p class="text-3xl font-bold mt-1">{{ totalPapers }}</p>
           </div>
           <div class="w-12 h-12 bg-white bg-opacity-20 rounded-lg flex items-center justify-center">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-            </svg>
+            <FileStack :size="24" />
           </div>
         </div>
       </div>
@@ -40,9 +36,7 @@
             <p class="text-3xl font-bold mt-1">{{ publishedCount }}</p>
           </div>
           <div class="w-12 h-12 bg-white bg-opacity-20 rounded-lg flex items-center justify-center">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-            </svg>
+            <CheckCircle :size="24" />
           </div>
         </div>
       </div>
@@ -54,9 +48,7 @@
             <p class="text-3xl font-bold mt-1">{{ draftCount }}</p>
           </div>
           <div class="w-12 h-12 bg-white bg-opacity-20 rounded-lg flex items-center justify-center">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-            </svg>
+            <FileEdit :size="24" />
           </div>
         </div>
       </div>
@@ -68,25 +60,23 @@
             <p class="text-3xl font-bold mt-1">{{ archivedCount }}</p>
           </div>
           <div class="w-12 h-12 bg-white bg-opacity-20 rounded-lg flex items-center justify-center">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4" />
-            </svg>
+            <Archive :size="24" />
           </div>
         </div>
       </div>
     </div>
 
     <!-- 筛选和搜索 -->
-    <div class="bg-white rounded-xl shadow-sm p-6 mb-6">
-      <div class="flex gap-4">
+    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-4 sm:p-6 mb-4 sm:mb-6">
+      <div class="flex gap-2 sm:gap-4 overflow-x-auto pb-2 -mb-2 scrollbar-hide">
         <button
           v-for="filter in filters"
           :key="filter.value"
           @click="currentFilter = filter.value; loadPapers()"
-          class="px-4 py-2 rounded-lg transition"
+          class="px-3 sm:px-4 py-2 rounded-lg transition whitespace-nowrap flex-shrink-0"
           :class="currentFilter === filter.value
             ? 'bg-blue-500 text-white'
-            : 'bg-gray-100 text-gray-700 hover:bg-gray-200'"
+            : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-gray-600'"
         >
           {{ filter.label }}
         </button>
@@ -94,32 +84,27 @@
     </div>
 
     <!-- 试卷列表 -->
-    <div v-if="isLoading" class="text-center py-12">
-      <svg class="animate-spin h-12 w-12 mx-auto text-blue-500" fill="none" viewBox="0 0 24 24">
-        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-      </svg>
-      <p class="mt-4 text-gray-600">加载中...</p>
+    <div v-if="isLoading" class="space-y-4">
+      <SkeletonLoader type="list-item" v-for="i in 3" :key="i" />
     </div>
 
-    <div v-else-if="papers.length === 0" class="bg-white rounded-xl shadow-sm p-12 text-center">
-      <svg class="mx-auto h-16 w-16 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-      </svg>
-      <p class="mt-4 text-gray-600">暂无试卷</p>
-      <button
-        @click="goToGenerate"
-        class="mt-4 text-blue-500 hover:text-blue-600"
-      >
-        立即创建
-      </button>
+    <div v-else-if="papers.length === 0" class="bg-white dark:bg-gray-800 rounded-xl shadow-sm">
+      <EmptyState
+        :icon="FileText"
+        title="暂无试卷"
+        description="您还没有创建任何试卷，点击下方按钮开始AI智能出题吧！"
+        action-text="立即创建"
+        :action-icon="Plus"
+        @action="goToGenerate"
+      />
     </div>
 
     <div v-else class="space-y-4">
       <div
-        v-for="paper in papers"
+        v-for="(paper, index) in papers"
         :key="paper.id"
-        class="bg-white rounded-xl shadow-sm p-6 hover:shadow-md transition cursor-pointer"
+        class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-6 hover:shadow-md transition-all duration-200 cursor-pointer animate-fade-in-up opacity-0"
+        :class="`stagger-${Math.min(index + 1, 10)}`"
         @click="viewDetail(paper.id)"
       >
         <div class="flex items-start justify-between">
@@ -140,21 +125,15 @@
             <p v-if="paper.description" class="text-gray-600 text-sm mb-3">{{ paper.description }}</p>
             <div class="flex flex-wrap gap-3 text-sm text-gray-500">
               <span class="flex items-center gap-1">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
-                </svg>
+                <Tag :size="16" />
                 {{ paper.grade }}
               </span>
               <span class="flex items-center gap-1">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                </svg>
+                <FileText :size="16" />
                 {{ paper.total_questions }}题
               </span>
               <span class="flex items-center gap-1">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
+                <Clock :size="16" />
                 {{ formatDate(paper.created_at) }}
               </span>
             </div>
@@ -185,6 +164,9 @@ import { ref, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { getPaperList, deletePaper, updatePaperStatus, type TeacherPaper } from '@/api/teacher'
 import { useToast } from '@/composables/useToast'
+import { FileText, CheckCircle, FileEdit, Archive, Plus, Tag, FileStack, Clock } from 'lucide-vue-next'
+import SkeletonLoader from '@/components/SkeletonLoader.vue'
+import EmptyState from '@/components/EmptyState.vue'
 
 const toast = useToast()
 const router = useRouter()

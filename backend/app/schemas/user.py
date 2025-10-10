@@ -12,6 +12,7 @@ class UserRegister(BaseModel):
     email: EmailStr = Field(..., description="邮箱")
     password: str = Field(..., min_length=6, max_length=50, description="密码")
     nickname: Optional[str] = Field(None, max_length=50, description="昵称")
+    role: str = Field(default="student", description="用户角色: student/parent/teacher")
 
     @field_validator('username')
     @classmethod

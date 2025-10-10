@@ -33,14 +33,16 @@ class UserRepository:
         ).first()
 
     @staticmethod
-    def create(db: Session, username: str, email: str, password: str, nickname: Optional[str] = None) -> User:
+    def create(db: Session, username: str, email: str, password: str, nickname: Optional[str] = None, role: str = "student") -> User:
         """创建新用户"""
+        from app.models.user import UserRole
         password_hash = get_password_hash(password)
         user = User(
             username=username,
             email=email,
             password_hash=password_hash,
-            nickname=nickname or username
+            nickname=nickname or username,
+            role=UserRole(role)
         )
         db.add(user)
         db.commit()

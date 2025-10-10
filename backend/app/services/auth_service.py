@@ -50,7 +50,8 @@ class AuthService:
             username=user_data.username,
             email=user_data.email,
             password=user_data.password,
-            nickname=user_data.nickname
+            nickname=user_data.nickname,
+            role=user_data.role
         )
 
         return user
