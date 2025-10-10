@@ -7,6 +7,10 @@ WORKDIR /app
 # 安装uv（使用pip方式，更可靠）
 RUN pip install --no-cache-dir uv
 
+# 配置 uv 使用系统 Python
+ENV UV_PYTHON_PREFERENCE=only-system
+ENV UV_PYTHON=/usr/local/bin/python
+
 # 复制依赖文件
 COPY pyproject.toml uv.lock* ./
 

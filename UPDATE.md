@@ -1,5 +1,134 @@
 # 更新日志
 
+## 2025-10-10 (10)
+
+### 🐛 Bug修复 - Docker 健康检查失败
+
+#### 问题
+运行 `docker compose up -d` 后，后端容器一直处于 "Waiting" 状态，无法启动前端容器。
+
+#### 现象
+```bash
+✔ Container vue-school-backend    Waiting
+✔ Container vue-school-frontend   Created
+```
+
+后端容器日志显示服务已启动：
+```
+INFO: Uvicorn running on http://0.0.0.0:8000
+```
+
+但 healthcheck 一直失败。
+
+#### 原因分析
+1. **healthcheck 使用 curl 命令**，但 `python:3.13-slim` 镜像中没有 curl
+2. **uv 下载错误的 Python 版本**：uv 默认下载 Python 3.12，而镜像是 Python 3.13
+3. 前端容器配置了 `depends_on: backend: condition: service_healthy`，等待后端健康检查通过
+
+#### 修复方案
+
+**1. 修改 healthcheck 使用 Python**（`docker-compose.yml`）
+```yaml
+healthcheck:
+  test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health').read()"]
+  interval: 30s
+  timeout: 10s
+  retries: 3
+  start_period: 40s
+```
+
+**2. 配置 uv 使用系统 Python**（`backend/Dockerfile`）
+```dockerfile
+# 配置 uv 使用系统 Python
+ENV UV_PYTHON_PREFERENCE=only-system
+ENV UV_PYTHON=/usr/local/bin/python
+```
+
+#### 效果
+- ✅ healthcheck 正常工作，无需安装额外依赖
+- ✅ uv 使用系统 Python 3.13，不再下载 Python 3.12
+- ✅ 前端容器等待后端健康后自动启动
+- ✅ 加快启动速度，减少不必要的下载
+
+---
+
+## 2025-10-10 (9)
+
+### 🎯 重构 - 简化 Docker 部署方案（个人使用版）
+
+#### 概述
+将 Docker 部署方案从"生产环境"模式简化为"个人使用"模式，实现真正的一键部署。
+
+#### 用户反馈
+用户表示是个人使用，希望部署能像本地 `npm run dev` 一样简单，不需要复杂的 Nginx 配置。
+
+#### 核心改动
+
+**1. 前端 Dockerfile**（`frontend/Dockerfile`）
+- ❌ 移除：多阶段构建、nginx 镜像
+- ✅ 改为：直接运行 `npm run dev` 开发服务器
+- ✅ 优点：简单直观，和本地开发一致
+
+**2. Docker Compose**（`docker-compose.yml`）
+- ❌ 移除：nginx 服务、frontend-builder 服务
+- ✅ 改为：backend + frontend 两个服务
+- ✅ 前端端口：3000（开发服务器）
+- ✅ 后端端口：8000（API 服务器）
+
+**3. 自动初始化数据库**
+- 新增 `backend/start.sh` 启动脚本
+- 启动时自动检查并初始化数据库
+- 修改 `backend/Dockerfile` 使用启动脚本
+
+**4. 一键部署脚本**（`deploy.sh`）
+- 自动检查 Docker 环境
+- 自动创建 .env 文件
+- 构建并启动所有服务
+- 显示访问地址和常用命令
+
+**5. 简化文档**（`DEPLOY_SIMPLE.md`）
+- 面向个人用户的部署指南
+- 快速开始、常用命令、故障排查
+- 与生产部署方案的对比说明
+
+#### 部署流程对比
+
+**之前（复杂）**：
+```bash
+1. docker compose up -d backend
+2. docker exec -it vue-school-backend bash
+3. uv run python init_db.py
+4. exit
+5. docker compose up -d frontend
+6. 配置 nginx...
+```
+
+**现在（简单）**：
+```bash
+./deploy.sh
+# 或
+docker compose up -d
+```
+
+#### 新增文件
+- `backend/start.sh` - 后端启动脚本（自动初始化数据库）
+- `deploy.sh` - 一键部署脚本
+- `DEPLOY_SIMPLE.md` - 简化版部署文档
+- `nginx/nginx.conf` - nginx 配置（保留，供高级用户使用）
+
+#### 访问地址
+- 前端：http://localhost:3000
+- 后端 API：http://localhost:8000/docs
+- 健康检查：http://localhost:8000/health
+
+#### 注意事项
+- ⚠️ 此方案适合个人测试和开发使用
+- ⚠️ 生产环境请参考 `DOCKER_DEPLOY.md` 使用 Nginx 方案
+- ✅ 数据库自动初始化，无需手动操作
+- ✅ 数据持久化在 `backend/data/` 目录
+
+---
+
 ## 2025-10-10 (8)
 
 ### 🐛 Bug修复 - Docker构建失败
