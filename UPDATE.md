@@ -2,6 +2,166 @@
 
 ## 2025-10-10
 
+### 第二十一次更新 - AI对话助教功能 ⭐
+
+#### 功能概述
+
+实现了AI对话助教功能，学生可以随时向AI提问数学问题，获得实时解答和学习指导。
+
+#### 核心特性
+
+1. **流式对话**：采用Server-Sent Events (SSE)实现流式响应，AI回复逐字显示
+2. **多轮对话**：支持上下文记忆，可进行连续对话
+3. **全局悬浮**：悬浮按钮固定在右下角，随时可用
+4. **历史记录**：自动保存对话历史，支持查看和管理
+5. **智能引导**：AI专门针对小学生数学辅导优化，不直接给答案而是引导思考
+
+#### 后端实现
+
+**1. 数据库模型 (backend/app/models/chat.py)**
+
+新增两个数据表：
+- `chat_conversations`: 对话会话表
+  - 存储会话基本信息（标题、用户ID、上下文）
+  - 自动记录创建和更新时间
+
+- `chat_messages`: 对话消息表
+  - 存储每条消息的角色（user/assistant/system）
+  - 记录消息内容和时间戳
+  - 关联到对应的会话
+
+**2. AI聊天服务 (backend/app/services/ai_chat.py)**
+
+核心功能：
+- `chat_stream()`: 流式对话，逐字返回AI回复
+  - 使用OpenAI Chat Completions API
+  - 流式处理响应（`stream=True`）
+  - 专业的小学数学助教系统提示词
+
+- `chat()`: 非流式对话，一次性返回完整回复
+  - 用于不需要流式体验的场景
+
+系统提示词特点：
+```
+- 帮助小学生理解数学概念和解题方法
+- 用简单易懂的语言讲解
+- 鼓励学生独立思考，不直接给出答案
+- 提供循序渐进的提示和引导
+- 保持耐心和友好
+```
+
+**3. API接口 (backend/app/api/v1/chat.py)**
+
+提供以下接口：
+- `POST /chat/stream`: 流式对话（SSE格式）
+  - 支持新建或继续对话
+  - 自动保存对话历史
+  - 返回格式：`data: 文本块\n\n`
+  - 结束标记：`data: [DONE:会话ID]\n\n`
+  - 错误标记：`data: [ERROR:错误信息]\n\n`
+
+- `GET /chat/conversations`: 获取对话列表
+  - 分页支持（skip/limit）
+  - 按更新时间倒序
+
+- `GET /chat/conversations/{id}`: 获取对话详情
+  - 包含完整消息历史
+
+- `DELETE /chat/conversations/{id}`: 删除对话
+  - 级联删除所有消息
+
+#### 前端实现
+
+**1. API封装 (frontend/src/api/chat.ts)**
+
+主要函数：
+- `chatStream()`: 流式对话客户端
+  - 使用Fetch API + ReadableStream
+  - 解析SSE格式数据
+  - 提供回调：onChunk（文本块）、onDone（完成）、onError（错误）
+
+- `getConversations()`: 获取对话列表
+- `getConversationDetail()`: 获取对话详情
+- `deleteConversation()`: 删除对话
+
+**2. 对话界面组件 (frontend/src/components/AIChatPanel.vue)**
+
+特性：
+- 美观的聊天界面设计
+- 消息气泡（用户/AI区分）
+- 打字指示器动画
+- 建议问题快捷入口
+- 自动滚动到最新消息
+- 支持Enter发送消息
+
+样式特点：
+- 渐变色主题（紫色系）
+- 流畅的动画效果
+- 响应式设计
+
+**3. 悬浮按钮组件 (frontend/src/components/AIChatButton.vue)**
+
+特性：
+- 圆形悬浮按钮
+- 渐变背景 + 阴影效果
+- 悬停放大动画
+- 可选通知红点
+
+**4. 全局集成 (frontend/src/App.vue)**
+
+- 仅在用户登录后显示
+- 全局状态管理（打开/关闭）
+- 与路由系统无冲突
+
+#### 技术亮点
+
+1. **流式响应**：使用SSE实现实时流式输出，提升用户体验
+2. **Context管理**：支持传入当前题目作为上下文，AI回复更精准
+3. **智能引导**：AI不直接给答案，而是引导学生思考
+4. **会话持久化**：所有对话自动保存到数据库
+5. **错误处理**：完善的错误处理和用户提示
+
+#### 使用方式
+
+1. 登录系统后，右下角会出现"AI助教"悬浮按钮
+2. 点击按钮打开对话面板
+3. 输入数学问题，按Enter或点击发送
+4. AI会逐字显示回复内容
+5. 可以继续提问，形成多轮对话
+6. 所有对话自动保存
+
+#### 文件清单
+
+**后端文件：**
+- `backend/app/models/chat.py` - 数据库模型
+- `backend/app/schemas/chat.py` - Pydantic schemas
+- `backend/app/services/ai_chat.py` - AI聊天服务
+- `backend/app/api/v1/chat.py` - API路由
+- `backend/app/main.py` - 路由注册（已更新）
+- `backend/init_db.py` - 数据库初始化（已更新）
+
+**前端文件：**
+- `frontend/src/api/chat.ts` - API接口封装
+- `frontend/src/components/AIChatPanel.vue` - 对话界面
+- `frontend/src/components/AIChatButton.vue` - 悬浮按钮
+- `frontend/src/App.vue` - 全局集成（已更新）
+
+**数据库表：**
+- `chat_conversations` - 对话会话表
+- `chat_messages` - 对话消息表
+
+#### 测试建议
+
+1. 登录系统
+2. 点击右下角悬浮按钮
+3. 尝试提问：
+   - "12 + 8 等于多少？"
+   - "怎么做两位数的加法？"
+   - "为什么5 × 3 = 15？"
+4. 观察AI的流式回复
+5. 继续提问测试多轮对话
+6. 刷新页面测试对话历史
+
 ### 第二十次更新 - 作业批改超时问题修复 🔧
 
 #### 问题描述
