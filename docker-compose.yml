@@ -13,9 +13,9 @@ services:
       # 持久化数据库文件
       - ./backend/data:/app/data
     environment:
-      - DATABASE_URL=sqlite:///./data/mathdb.db
+      - DATABASE_URL=${DATABASE_URL:-sqlite:///./data/mathdb.db}
       - SECRET_KEY=${SECRET_KEY:-your-secret-key-change-this-in-production}
-      - ALLOWED_ORIGINS=http://localhost:3000,http://localhost
+      - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-http://localhost:3000,http://localhost}
       - OPENAI_API_KEY=${OPENAI_API_KEY:-}
       - OPENAI_BASE_URL=${OPENAI_BASE_URL:-https://api.openai.com/v1}
       - OPENAI_MODEL=${OPENAI_MODEL:-gpt-4o-mini}

@@ -1,5 +1,93 @@
 # 更新日志
 
+## 2025-10-10 (11)
+
+### 🐛 Bug修复 - CORS配置未从环境变量读取
+
+#### 问题
+用户发现 `backend/app/core/config.py` 中的 `ALLOWED_ORIGINS` 配置是硬编码的，无法通过 `.env` 文件灵活配置。
+
+#### 现象
+```python
+# config.py 中硬编码
+ALLOWED_ORIGINS: str = "http://localhost:5173,http://localhost:3000,..."
+```
+
+虽然配置了 `env_file = ".env"`，但 docker-compose.yml 也硬编码了 ALLOWED_ORIGINS，导致 .env 文件的配置被忽略。
+
+#### 配置优先级
+Pydantic Settings 的配置读取顺序：
+1. **环境变量**（优先级最高）
+2. **.env 文件**
+3. **代码中的默认值**（fallback）
+
+#### 修复方案
+
+**1. 修改 docker-compose.yml**
+```yaml
+# 修改前（硬编码）
+- ALLOWED_ORIGINS=http://localhost:3000,http://localhost
+
+# 修改后（从 .env 读取）
+- ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-http://localhost:3000,http://localhost}
+```
+
+**2. 完善 .env.example**
+```bash
+# 添加详细的配置说明和示例
+# CORS跨域配置
+# 允许访问后端API的前端地址，多个地址用逗号分隔
+# 本地开发: http://localhost:3000,http://localhost:5173
+# Docker部署: http://localhost:3000,http://localhost
+# 生产环境: http://your-domain.com,https://your-domain.com
+ALLOWED_ORIGINS=http://localhost:3000,http://localhost:5173,http://localhost
+```
+
+**3. 优化 config.py 注释**
+```python
+"""
+配置管理
+
+配置优先级（从高到低）：
+1. 环境变量（Environment Variables）
+2. .env 文件
+3. 代码中的默认值
+
+使用示例：
+- 本地开发：修改 .env 文件
+- Docker部署：在 docker-compose.yml 中设置环境变量
+- 生产环境：使用系统环境变量
+"""
+```
+
+#### 效果
+- ✅ ALLOWED_ORIGINS 可以通过 .env 文件配置
+- ✅ Docker 部署时会自动读取 .env 配置
+- ✅ 配置优先级清晰明了
+- ✅ 添加了完整的配置说明和示例
+
+#### 使用方法
+
+**本地开发**：
+```bash
+# 编辑 .env 文件
+ALLOWED_ORIGINS=http://localhost:3000,http://localhost:5173
+```
+
+**Docker 部署**：
+```bash
+# .env 文件会自动被 docker-compose.yml 读取
+docker compose up -d
+```
+
+**生产环境**（自定义域名）：
+```bash
+# 在 .env 文件中配置
+ALLOWED_ORIGINS=https://your-domain.com,https://www.your-domain.com
+```
+
+---
+
 ## 2025-10-10 (10)
 
 ### 🐛 Bug修复 - Docker 健康检查失败
