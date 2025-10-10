@@ -1,5 +1,56 @@
 # 更新日志
 
+## 2025-10-10 (12)
+
+### 🐛 Bug修复 - Vite 阻止自定义域名访问
+
+#### 问题
+通过域名访问前端时报错：
+```
+Blocked request. This host ("math.bruceleo.com") is not allowed.
+To allow this host, add "math.bruceleo.com" to `server.allowedHosts` in vite.config.js.
+```
+
+#### 原因
+Vite 开发服务器有安全机制，默认只允许 localhost 访问。当通过自定义域名访问时，需要在 `vite.config.ts` 中明确配置 `server.allowedHosts`。
+
+#### 修复方案
+
+修改 `frontend/vite.config.ts`：
+```typescript
+server: {
+  port: 3000,
+  host: '0.0.0.0', // 允许外部访问
+  allowedHosts: [
+    'localhost',
+    '127.0.0.1',
+    'math.bruceleo.com', // 你的域名
+    '.bruceleo.com' // 支持所有子域名（通配符）
+  ]
+}
+```
+
+#### 生效方法
+
+**在服务器上重新构建并重启**：
+```bash
+# 拉取最新代码
+git pull
+
+# 重新构建前端容器
+docker compose up -d --build frontend
+
+# 或者重启所有服务
+docker compose up -d --build
+```
+
+#### 配置说明
+- `host: '0.0.0.0'`：允许容器外部访问
+- `'math.bruceleo.com'`：允许特定域名
+- `'.bruceleo.com'`：允许所有子域名（如 `api.bruceleo.com`、`test.bruceleo.com`）
+
+---
+
 ## 2025-10-10 (11)
 
 ### 🐛 Bug修复 - CORS配置未从环境变量读取
