@@ -12,15 +12,14 @@ services:
     volumes:
       # 持久化数据库文件
       - ./backend/data:/app/data
-      # 开发时可以挂载代码（可选）
-      # - ./backend:/app
     environment:
       - DATABASE_URL=sqlite:///./data/mathdb.db
       - SECRET_KEY=${SECRET_KEY:-your-secret-key-change-this-in-production}
-      - ALLOWED_ORIGINS=http://localhost,http://localhost:3000,http://localhost:80
+      - ALLOWED_ORIGINS=http://localhost:3000,http://localhost
       - OPENAI_API_KEY=${OPENAI_API_KEY:-}
       - OPENAI_BASE_URL=${OPENAI_BASE_URL:-https://api.openai.com/v1}
       - OPENAI_MODEL=${OPENAI_MODEL:-gpt-4o-mini}
+      - AUTO_INIT_DB=true
     networks:
       - vue-school-network
     restart: unless-stopped
@@ -31,8 +30,7 @@ services:
       retries: 3
       start_period: 40s
 
-  # 前端服务（仅构建，静态文件在dist目录）
-  # 注意：生产环境请使用nginx/caddy等web服务器代理
+  # 前端服务（开发模式）
   frontend:
     build:
       context: ./frontend
@@ -41,19 +39,19 @@ services:
     ports:
       - "3000:3000"
     volumes:
-      # 挂载dist目录，方便外部nginx访问
-      - ./frontend/dist:/app/dist:ro
+      # 如果需要热更新，可以挂载源代码
+      # - ./frontend/src:/app/src
+      # - ./frontend/public:/app/public
+      - /app/node_modules
+    environment:
+      - VITE_API_BASE_URL=http://localhost:8000/api/v1
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
     networks:
       - vue-school-network
     restart: unless-stopped
-    environment:
-      - VITE_API_BASE_URL=http://localhost:8000/api/v1
 
 networks:
   vue-school-network:
     driver: bridge
-
-volumes:
-  backend-data:

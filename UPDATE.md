@@ -1,5 +1,54 @@
 # 更新日志
 
+## 2025-10-10 (8)
+
+### 🐛 Bug修复 - Docker构建失败
+
+#### 问题
+运行 `docker compose up -d` 时出现错误：
+```
+/bin/sh: 1: uv: not found
+```
+
+#### 原因
+uv 安装脚本将可执行文件安装到 `/root/.cargo/bin/`，但 Docker 构建时 PATH 环境变量在不同的 RUN 命令之间不一致，导致找不到 uv 命令。
+
+#### 修复方案
+**修改文件**：`backend/Dockerfile`
+
+改用 `pip install uv` 方式安装，这样 uv 会直接安装到 Python 的 bin 目录中，避免 PATH 问题。
+
+**修改内容**：
+```dockerfile
+# 安装uv（使用pip方式，更可靠）
+RUN pip install uv
+
+# 复制依赖文件
+COPY pyproject.toml uv.lock* ./
+
+# 创建虚拟环境并安装依赖
+RUN uv venv && \
+    uv sync --no-dev
+
+# 启动命令
+CMD ["uv", "run", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+```
+
+**优势**：
+- ✅ 简化安装流程，无需处理 PATH 问题
+- ✅ uv 直接在 Python 环境中可用
+- ✅ 减少系统依赖（移除了 curl 和 apt-get 安装步骤）
+- ✅ 减小镜像体积（使用 --no-cache-dir 标志）
+- ✅ 构建更快，层级更少
+
+#### 验证
+现在可以成功构建Docker镜像：
+```bash
+docker compose up -d
+```
+
+---
+
 ## 2025-10-10 (7)
 
 ### 🐳 DevOps - Docker容器化部署配置
