@@ -186,6 +186,155 @@ class PDFGenerator:
             c.drawString(x, y, text)
             c.rect(x + 110, y - 5, 70, 25, stroke=1, fill=0)
 
+    def generate_teacher_paper(self, paper_data: dict, questions: List[dict]) -> str:
+        """
+        生成教师试卷PDF
+
+        Args:
+            paper_data: 试卷基本信息
+            questions: 题目列表
+
+        Returns:
+            PDF文件路径
+        """
+        # 确保输出目录存在
+        output_dir = Path("data/pdfs")
+        output_dir.mkdir(parents=True, exist_ok=True)
+
+        # 生成文件名
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        filename = f"paper_{paper_data.get('id', 0)}_{timestamp}.pdf"
+        filepath = output_dir / filename
+
+        # 创建PDF
+        c = canvas.Canvas(str(filepath), pagesize=A4)
+        width, height = A4
+
+        # 标题
+        c.setFont(self.font_name, 22)
+        title = paper_data.get('title', '数学试卷')
+        c.drawCentredString(width / 2, height - 40, title)
+
+        # 基本信息
+        c.setFont(self.font_name, 11)
+        y_pos = height - 70
+
+        info_lines = [
+            f"年级：{paper_data.get('grade', '')}    总分：{paper_data.get('total_score', 100)}分    题数：{paper_data.get('total_questions', 0)}题",
+            f"知识点：{paper_data.get('knowledge_points', '')}"
+        ]
+
+        if paper_data.get('description'):
+            info_lines.append(f"说明：{paper_data.get('description', '')}")
+
+        for line in info_lines:
+            c.drawString(50, y_pos, line)
+            y_pos -= 20
+
+        # 分隔线
+        c.line(50, y_pos - 5, width - 50, y_pos - 5)
+        y_pos -= 25
+
+        # 题目部分
+        c.setFont(self.font_name, 12)
+
+        for q in questions:
+            # 检查是否需要换页
+            if y_pos < 100:
+                c.showPage()
+                c.setFont(self.font_name, 12)
+                y_pos = height - 50
+
+            # 题号和分值
+            question_header = f"{q.get('question_number', 0)}. ({q.get('score', 5)}分)"
+            c.setFont(self.font_name, 11)
+            c.drawString(50, y_pos, question_header)
+            y_pos -= 20
+
+            # 题目内容
+            content = q.get('question_content', '')
+            # 处理长文本换行
+            lines = self._wrap_text(content, width - 120)
+            c.setFont(self.font_name, 12)
+            for line in lines:
+                if y_pos < 80:
+                    c.showPage()
+                    c.setFont(self.font_name, 12)
+                    y_pos = height - 50
+                c.drawString(70, y_pos, line)
+                y_pos -= 18
+
+            # 答题空间
+            y_pos -= 5
+            c.line(70, y_pos, width - 70, y_pos)
+            y_pos -= 30
+
+        # 新页面 - 答案和解析
+        c.showPage()
+        c.setFont(self.font_name, 20)
+        c.drawCentredString(width / 2, height - 40, "参考答案与解析")
+
+        c.line(50, height - 50, width - 50, height - 50)
+        y_pos = height - 80
+
+        for q in questions:
+            if y_pos < 100:
+                c.showPage()
+                c.setFont(self.font_name, 12)
+                y_pos = height - 50
+
+            # 题号
+            c.setFont(self.font_name, 11)
+            c.drawString(50, y_pos, f"{q.get('question_number', 0)}.")
+            y_pos -= 20
+
+            # 答案
+            c.setFont(self.font_name, 12)
+            answer_text = f"答案：{q.get('answer', '')}"
+            c.drawString(70, y_pos, answer_text)
+            y_pos -= 20
+
+            # 解析
+            if q.get('explanation'):
+                explanation = q.get('explanation', '')
+                lines = self._wrap_text(f"解析：{explanation}", width - 120)
+                for line in lines:
+                    if y_pos < 60:
+                        c.showPage()
+                        c.setFont(self.font_name, 12)
+                        y_pos = height - 50
+                    c.drawString(70, y_pos, line)
+                    y_pos -= 18
+
+            y_pos -= 15
+
+        # 保存PDF
+        c.save()
+
+        return str(filepath)
+
+    def _wrap_text(self, text: str, max_width: float) -> List[str]:
+        """
+        文本换行处理
+
+        Args:
+            text: 要处理的文本
+            max_width: 最大宽度（像素）
+
+        Returns:
+            文本行列表
+        """
+        lines = []
+        current_line = ""
+
+        # 简单的按字符数换行（每行约30个字符）
+        chars_per_line = 45
+
+        for i in range(0, len(text), chars_per_line):
+            lines.append(text[i:i + chars_per_line])
+
+        return lines if lines else [text]
+
 
 # 创建单例
 pdf_generator = PDFGenerator()

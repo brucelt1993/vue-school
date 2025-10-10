@@ -3,7 +3,7 @@ FastAPI 主应用入口
 """
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from app.api.v1 import auth, users, questions, practices, wrong_questions, progress, exams, ai, homework, chat
+from app.api.v1 import auth, users, questions, practices, wrong_questions, progress, exams, ai, homework, chat, teacher
 from app.core.config import settings
 
 app = FastAPI(
@@ -32,6 +32,7 @@ app.include_router(exams.router, prefix="/api/v1/exams", tags=["试卷"])
 app.include_router(ai.router, prefix="/api/v1/ai", tags=["AI助教"])
 app.include_router(homework.router, prefix="/api/v1", tags=["作业批改"])
 app.include_router(chat.router, prefix="/api/v1", tags=["AI对话助教"])
+app.include_router(teacher.router, prefix="/api/v1", tags=["教师端-AI出题助手"])
 
 @app.get("/")
 async def root():

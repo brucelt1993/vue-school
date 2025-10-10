@@ -58,6 +58,24 @@ const router = createRouter({
       name: 'homework-check',
       component: () => import('../views/HomeworkCheck.vue'),
       meta: { requiresAuth: true }
+    },
+    {
+      path: '/teacher',
+      name: 'teacher-workspace',
+      component: () => import('../views/TeacherWorkspace.vue'),
+      meta: { requiresAuth: true, requiresTeacher: true }
+    },
+    {
+      path: '/teacher/generate',
+      name: 'teacher-generate',
+      component: () => import('../views/TeacherGenerate.vue'),
+      meta: { requiresAuth: true, requiresTeacher: true }
+    },
+    {
+      path: '/teacher/papers/:id',
+      name: 'teacher-paper-detail',
+      component: () => import('../views/TeacherPaperDetail.vue'),
+      meta: { requiresAuth: true, requiresTeacher: true }
     }
   ]
 })
@@ -74,6 +92,13 @@ router.beforeEach(async (to, _from, next) => {
   // 需要认证的页面
   if (to.meta.requiresAuth && !authStore.isAuthenticated) {
     next({ name: 'login', query: { redirect: to.fullPath } })
+    return
+  }
+
+  // 需要教师权限的页面
+  if (to.meta.requiresTeacher && authStore.user?.role !== 'teacher') {
+    alert('只有教师用户才能访问此功能')
+    next({ name: 'home' })
     return
   }
 

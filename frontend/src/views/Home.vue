@@ -134,6 +134,19 @@
             开始批改
           </router-link>
         </div>
+
+        <!-- 教师工作台 (仅教师可见) -->
+        <div v-if="authStore.user?.role === 'teacher'" class="bg-gradient-to-br from-indigo-500 to-purple-600 rounded-lg shadow-md p-6 hover:shadow-lg transition-all duration-300 transform hover:-translate-y-1 animate-slide-up text-white" style="animation-delay: 0.6s">
+          <div class="text-4xl mb-4">🎓</div>
+          <h3 class="text-xl font-semibold mb-2">教师工作台</h3>
+          <p class="text-indigo-100 mb-4">AI智能出题，轻松创建试卷</p>
+          <router-link
+            to="/teacher"
+            class="inline-block bg-white text-indigo-600 px-4 py-2 rounded hover:bg-indigo-50 transition-colors font-semibold"
+          >
+            进入工作台
+          </router-link>
+        </div>
       </div>
     </div>
   </div>

@@ -2,6 +2,312 @@
 
 ## 2025-10-10
 
+### 第二十二次更新 - AI出题助手（教师端） 🎓⭐⭐⭐
+
+#### 功能概述
+
+实现了教师端AI智能出题助手功能，教师可以通过输入知识点和要求，让AI自动生成完整的数学试卷，包括题目、答案和解析。支持自定义难度分布，大幅提升教师出题效率。
+
+#### 核心特性
+
+1. **AI智能生成**：基于GPT-4自动生成符合要求的试卷
+2. **灵活配置**：支持自定义年级、知识点、题目数量、总分、整体难度
+3. **难度分布**：可自定义简单题/中等题/困难题的比例（总和100%）
+4. **完整答案**：每道题都包含正确答案和详细解析
+5. **试卷管理**：支持草稿/已发布/已归档状态管理
+6. **权限控制**：仅教师角色可访问，前后端双重验证
+7. **工作台**：专属的教师工作台，统计数据一目了然
+
+#### 后端实现
+
+**1. 数据库模型 (backend/app/models/teacher_paper.py)**
+
+新增两个数据表和两个枚举类型：
+
+枚举类型：
+- `DifficultyLevel`: 难度等级（easy/medium/hard）
+- `PaperStatus`: 试卷状态（draft/published/archived）
+
+数据表：
+- `teacher_papers`: 试卷主表
+  - 存储试卷基本信息（标题、描述、年级、知识点）
+  - 配置信息（题目数量、总分、难度、难度分布）
+  - 状态管理（草稿/已发布/已归档）
+  - 存储原始题目数据（JSON格式）
+
+- `paper_questions`: 试卷题目详情表
+  - 存储每道题的详细信息
+  - 包含题号、题型、题目内容
+  - 正确答案和详细解析
+  - 难度等级和分值
+
+**2. Pydantic Schemas (backend/app/schemas/teacher_paper.py)**
+
+定义数据验证模式：
+- `DifficultyDistribution`: 难度分布配置
+- `GeneratePaperRequest`: 生成试卷请求
+- `PaperQuestionCreate/Response`: 题目创建/响应
+- `TeacherPaperCreate/Update/Response`: 试卷创建/更新/响应
+- `TeacherPaperDetail`: 试卷详情（包含题目列表）
+
+**3. AI出题服务 (backend/app/services/ai_paper_generator.py)**
+
+核心类：`AIPaperGenerator`
+
+主要方法：
+- `generate_paper()`: 生成完整试卷
+  - 构建详细的AI提示词
+  - 指定知识点、年级、题目数量要求
+  - 明确难度分布要求
+  - 要求返回结构化JSON数据
+  - 解析AI响应并验证格式
+
+- `regenerate_question()`: 重新生成单个题目
+  - 用于后续题目优化功能
+
+AI提示词特点：
+```
+- 生成适合{年级}学生的数学题目
+- 覆盖{知识点}
+- 题目总数{total_questions}道
+- 严格按照难度分布比例生成
+- 每道题必须包含题目内容、答案和解析
+- 返回标准JSON格式
+```
+
+**4. API接口 (backend/app/api/v1/teacher.py)**
+
+权限验证依赖：
+- `verify_teacher()`: 验证用户是否为教师角色
+  - 检查 `user.role == 'teacher'`
+  - 非教师用户返回403错误
+
+提供以下接口：
+- `POST /teacher/papers/generate`: AI生成试卷
+  - 60秒超时（AI生成需要时间）
+  - 自动保存为草稿状态
+  - 返回试卷ID供跳转
+
+- `GET /teacher/papers`: 获取试卷列表
+  - 支持分页（skip/limit）
+  - 支持状态筛选（draft/published/archived）
+  - 按创建时间倒序
+
+- `GET /teacher/papers/{id}`: 获取试卷详情
+  - 包含完整题目列表
+  - 验证试卷所有权
+
+- `PATCH /teacher/papers/{id}/status`: 更新试卷状态
+  - 支持发布、归档操作
+  - 验证试卷所有权
+
+- `DELETE /teacher/papers/{id}`: 删除试卷
+  - 级联删除所有题目
+  - 验证试卷所有权
+
+**5. 路由注册 (backend/app/main.py)**
+
+```python
+from app.api.v1 import teacher
+app.include_router(teacher.router, prefix="/api/v1", tags=["教师端-AI出题助手"])
+```
+
+#### 前端实现
+
+**1. API封装 (frontend/src/api/teacher.ts)**
+
+定义TypeScript接口：
+- `DifficultyDistribution`: 难度分布
+- `GeneratePaperRequest`: 生成请求
+- `PaperQuestion`: 题目信息
+- `TeacherPaper`: 试卷信息
+- `TeacherPaperDetail`: 试卷详情
+
+API方法：
+- `generatePaper()`: 生成试卷（60秒超时）
+- `getPaperList()`: 获取试卷列表
+- `getPaperDetail()`: 获取试卷详情
+- `updatePaperStatus()`: 更新状态
+- `deletePaper()`: 删除试卷
+
+**2. 教师工作台 (frontend/src/views/TeacherWorkspace.vue)**
+
+功能特性：
+- **统计卡片**：展示全部试卷、已发布、草稿、已归档数量
+- **筛选功能**：按状态筛选试卷（全部/草稿/已发布/已归档）
+- **试卷列表**：
+  - 显示试卷标题、年级、题目数量、创建时间
+  - 状态徽章（不同颜色区分）
+  - 快捷操作（发布/删除）
+- **空状态**：暂无试卷时显示提示和创建按钮
+- **加载状态**：数据加载时显示动画
+
+UI设计：
+- 渐变色统计卡片（蓝/绿/黄/灰）
+- 卡片悬停效果
+- 响应式布局
+
+**3. AI生成试卷页面 (frontend/src/views/TeacherGenerate.vue)**
+
+表单字段：
+- **试卷标题**（必填）
+- **试卷描述**（可选）
+- **年级选择**（一年级~六年级）
+- **知识点**（必填，支持逗号分隔多个）
+- **题目数量**（5-50题）
+- **总分**（50-200分）
+- **整体难度**（简单/中等/困难）
+- **难度分布**（百分比滑块，总和必须=100%）
+
+交互特性：
+- 实时计算难度分布总和
+- 总和不等于100%时禁用提交
+- 提交时显示加载动画和提示
+- 生成成功后自动跳转到试卷详情页
+- 取消按钮返回工作台
+
+UI设计：
+- 白色卡片布局
+- 渐变色提交按钮（蓝→紫）
+- 友好的表单验证提示
+- AI生成进度提示（30-60秒等待）
+
+**4. 路由配置 (frontend/src/router/index.ts)**
+
+新增路由：
+```typescript
+{
+  path: '/teacher',
+  name: 'teacher-workspace',
+  component: () => import('../views/TeacherWorkspace.vue'),
+  meta: { requiresAuth: true, requiresTeacher: true }
+},
+{
+  path: '/teacher/generate',
+  name: 'teacher-generate',
+  component: () => import('../views/TeacherGenerate.vue'),
+  meta: { requiresAuth: true, requiresTeacher: true }
+}
+```
+
+路由守卫：
+```typescript
+// 需要教师权限的页面
+if (to.meta.requiresTeacher && authStore.user?.role !== 'teacher') {
+  alert('只有教师用户才能访问此功能')
+  next({ name: 'home' })
+  return
+}
+```
+
+**5. 首页集成 (frontend/src/views/Home.vue)**
+
+新增教师工作台入口卡片：
+- 仅教师角色可见（`v-if="authStore.user?.role === 'teacher'"`）
+- 渐变色背景（indigo→purple）
+- 图标：🎓
+- 标题："教师工作台"
+- 描述："AI智能出题，轻松创建试卷"
+- 按钮："进入工作台"
+
+#### 技术亮点
+
+1. **角色权限控制**：
+   - 后端：FastAPI依赖注入 + 角色验证
+   - 前端：Vue Router守卫 + 条件渲染
+   - 双重保障，防止越权访问
+
+2. **AI提示词工程**：
+   - 结构化输出要求（JSON格式）
+   - 明确的难度分布约束
+   - 适合小学生的题目要求
+
+3. **状态管理**：
+   - 草稿→已发布→已归档的完整生命周期
+   - 支持状态筛选和统计
+
+4. **用户体验**：
+   - 60秒超时配置（匹配AI生成时长）
+   - 加载状态和进度提示
+   - 表单验证和友好提示
+   - 生成成功后自动跳转
+
+5. **数据验证**：
+   - Pydantic模型验证
+   - 前端表单验证
+   - 难度分布总和校验
+
+#### 数据库更新
+
+运行 `backend/init_db.py` 创建新表：
+- ✓ `teacher_papers` - 试卷主表
+- ✓ `paper_questions` - 题目详情表
+
+#### 测试账号
+
+创建教师测试账号：
+```python
+username: teacher1
+password: teacher123
+role: teacher
+```
+
+#### 使用流程
+
+1. **登录教师账号**：使用 teacher1 / teacher123 登录
+2. **进入工作台**：首页点击"教师工作台"卡片
+3. **生成试卷**：
+   - 点击"AI生成试卷"按钮
+   - 填写试卷信息（标题、年级、知识点等）
+   - 设置难度分布（确保总和=100%）
+   - 点击"开始生成试卷"
+   - 等待30-60秒AI生成
+4. **管理试卷**：
+   - 查看试卷列表（支持状态筛选）
+   - 发布草稿试卷
+   - 删除不需要的试卷
+5. **查看详情**：点击试卷卡片查看完整题目和答案
+
+#### 文件清单
+
+**后端文件：**
+- `backend/app/models/teacher_paper.py` - 数据库模型（新建）
+- `backend/app/schemas/teacher_paper.py` - Pydantic schemas（新建）
+- `backend/app/services/ai_paper_generator.py` - AI出题服务（新建）
+- `backend/app/api/v1/teacher.py` - API路由（新建）
+- `backend/app/main.py` - 路由注册（已更新）
+- `backend/init_db.py` - 数据库初始化（已更新）
+
+**前端文件：**
+- `frontend/src/api/teacher.ts` - API接口封装（新建）
+- `frontend/src/views/TeacherWorkspace.vue` - 教师工作台（新建）
+- `frontend/src/views/TeacherGenerate.vue` - AI生成页面（新建）
+- `frontend/src/router/index.ts` - 路由配置（已更新）
+- `frontend/src/views/Home.vue` - 首页入口（已更新）
+
+**数据库表：**
+- `teacher_papers` - 试卷主表
+- `paper_questions` - 题目详情表
+
+#### 业务价值
+
+1. **提升效率**：教师出题时间从数小时缩短到1分钟
+2. **保证质量**：AI生成的题目符合年级和知识点要求
+3. **灵活配置**：支持自定义难度分布，满足不同教学需求
+4. **B2B拓展**：为学校和培训机构提供专业工具，增强市场竞争力
+5. **数据沉淀**：积累试卷库，支持后续复用和优化
+
+#### 后续优化方向
+
+1. **试卷详情页**：展示完整试卷内容，支持编辑和导出PDF
+2. **题目编辑**：支持手动修改AI生成的题目
+3. **单题重生成**：对不满意的题目重新生成
+4. **试卷模板**：保存常用配置为模板
+5. **批量生成**：一次生成多份不同的试卷
+6. **学生分发**：将试卷分发给学生在线作答
+
+---
+
 ### 第二十一次更新 - AI对话助教功能 ⭐
 
 #### 功能概述
