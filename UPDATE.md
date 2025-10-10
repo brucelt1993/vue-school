@@ -1,5 +1,78 @@
 # 更新日志
 
+## 2025-10-10
+
+### 第二十次更新 - 作业批改超时问题修复 🔧
+
+#### 问题描述
+
+用户上传作业图片后，点击"开始批改"按钮，批改过程总是失败，显示"批改失败,请重试"错误。
+
+#### 问题分析
+
+通过Chrome DevTools调试发现：
+
+1. **上传成功**：图片成功上传到服务器，作业记录创建成功
+2. **批改超时**：批改接口 `POST /api/v1/homework/{id}/check` 请求超时
+   - 错误信息：`timeout of 10000ms exceeded`
+   - 前端Axios配置的默认超时时间为10秒
+3. **根本原因**：批改过程需要调用OpenAI GPT-4 Vision API识别图片，这个过程通常需要15-30秒，远超前端10秒的超时限制
+
+#### 解决方案
+
+在 `frontend/src/api/homework.ts` 中为批改接口单独设置60秒超时：
+
+```typescript
+export function checkHomework(homeworkId: number) {
+  return request.post<HomeworkCheckResult>(`/homework/${homeworkId}/check`, {}, {
+    timeout: 60000 // 60秒超时，因为AI识别图片需要较长时间
+  })
+}
+```
+
+#### 技术细节
+
+- **后端配置**：OpenAI API timeout设置为30秒（`backend/.env` 中的 `OPENAI_TIMEOUT=30`）
+- **前端配置**：批改接口超时时间从10秒增加到60秒
+- **保持兼容**：其他API接口仍保持10秒超时，仅批改接口特殊处理
+
+#### 测试步骤
+
+1. 使用Chrome DevTools MCP调试
+2. 登录系统并进入AI作业批改页面
+3. 上传测试图片
+4. 监控网络请求和控制台日志
+5. 发现超时错误并定位问题
+6. 修复后可正常完成批改流程
+
+### 第十九次更新 - 数据库表修复 🔧
+
+#### 问题描述
+
+作业列表API访问时报错：`sqlite3.OperationalError: no such table: homeworks`
+
+#### 问题原因
+
+虽然 `Homework` 和 `HomeworkQuestion` 模型已经在代码中定义，但对应的数据库表还没有创建到 SQLite 数据库文件中。
+
+#### 解决方案
+
+运行数据库初始化脚本创建缺失的表：
+
+```bash
+cd backend
+uv run python init_db.py
+```
+
+#### 创建的表
+
+- ✓ `homeworks` - 作业记录表
+- ✓ `homework_questions` - 作业题目详情表
+
+#### 技术细节
+
+使用 SQLAlchemy 的 `Base.metadata.create_all()` 方法创建所有在模型中定义但数据库中不存在的表，同时保留已有表的数据不受影响。
+
 ## 2025-10-09
 
 ### 第十八次更新 - AI口算验算助手功能 ✅

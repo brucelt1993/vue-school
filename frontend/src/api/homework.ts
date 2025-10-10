@@ -64,9 +64,12 @@ export function uploadHomework(file: File, title?: string) {
 
 /**
  * 批改作业
+ * 注意：AI批改需要调用OpenAI API，可能需要较长时间，因此设置60秒超时
  */
 export function checkHomework(homeworkId: number) {
-  return request.post<HomeworkCheckResult>(`/homework/${homeworkId}/check`)
+  return request.post<HomeworkCheckResult>(`/homework/${homeworkId}/check`, {}, {
+    timeout: 60000 // 60秒超时，因为AI识别图片需要较长时间
+  })
 }
 
 /**
